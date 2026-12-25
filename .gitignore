@@ -1,0 +1,14 @@
+# Build artifacts (keep dist/FastMD for ready-to-run release)
+src/bin/
+src/obj/
+.vs/
+
+# Node dependencies (offline bundles are already copied into wwwroot/lib)
+node_modules/
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.user
+*.suo
+*.log

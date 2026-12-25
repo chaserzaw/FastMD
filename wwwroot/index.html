@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FastMD</title>
+  <link rel="stylesheet" href="lib/hljs/github.min.css" id="hljs-theme-light" />
+  <link rel="stylesheet" href="lib/hljs/github-dark.min.css" id="hljs-theme-dark" disabled />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Top Chrome / Toolbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="btn-sidebar" title="切换侧栏 (Ctrl+B)" aria-label="切换侧栏">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-open-file" title="打开文件 (Ctrl+O)" aria-label="打开文件">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-open-folder" title="打开文件夹 (Ctrl+Shift+O)" aria-label="打开文件夹">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+
+      <!-- Tab Strip -->
+      <div class="tabs-bar" id="tabs-bar" role="tablist"></div>
+
+      <div class="topbar-right">
+        <div class="mode-switch" id="mode-switch" title="切换模式 (Ctrl+E)">
+          <button data-mode="read" class="active" title="阅读模式 (Ctrl+1)">阅读</button>
+          <button data-mode="wysiwyg" title="直改模式：直接修改渲染正文 (Ctrl+2)">直改</button>
+          <button data-mode="split" title="分屏源码+预览 (Ctrl+3)">分屏</button>
+          <button data-mode="edit" title="纯源码编辑 (Ctrl+4)">源码</button>
+        </div>
+
+        <button class="icon-btn" id="btn-find" title="文内查找 (Ctrl+F)" aria-label="查找">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btn-bookmark" title="收藏 / 取消收藏" aria-label="收藏">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+
+        <button class="text-btn" id="btn-typo" title="排版与主题设置">Aa</button>
+
+        <button class="icon-btn" id="btn-more" title="更多操作" aria-label="更多">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Thin Reading Progress Bar -->
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <!-- Main Body -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-tabs">
+          <button class="sb-tab active" data-panel="toc">大纲</button>
+          <button class="sb-tab" data-panel="files">文件</button>
+          <button class="sb-tab" data-panel="search">搜索</button>
+          <button class="sb-tab" data-panel="recent">最近</button>
+        </div>
+
+        <div class="sidebar-panel active" id="panel-toc">
+          <div class="panel-header">
+            <input type="text" class="sb-input" id="toc-filter" placeholder="筛选标题…" />
+          </div>
+          <div class="sb-scroll" id="toc-list"></div>
+        </div>
+
+        <div class="sidebar-panel" id="panel-files">
+          <div class="panel-header row">
+            <input type="text" class="sb-input" id="file-filter" placeholder="筛选文件名…" />
+            <button class="mini-btn" id="btn-new-in-folder" title="在当前文件夹新建 .md">＋</button>
+            <button class="mini-btn" id="btn-refresh-folder" title="刷新目录">↻</button>
+          </div>
+          <div class="folder-root-label" id="folder-root-label"></div>
+          <div class="sb-scroll" id="file-tree"></div>
+        </div>
+
+        <div class="sidebar-panel" id="panel-search">
+          <div class="panel-header row">
+            <input type="text" class="sb-input" id="global-search-input" placeholder="全文搜索文件夹… (Enter)" />
+            <button class="mini-btn" id="btn-global-case" title="区分大小写">Aa</button>
+          </div>
+          <div class="search-meta" id="global-search-meta"></div>
+          <div class="sb-scroll" id="global-search-results"></div>
+        </div>
+
+        <div class="sidebar-panel" id="panel-recent">
+          <div class="sb-scroll" id="recent-list"></div>
+        </div>
+      </aside>
+
+      <!-- Sidebar Resizer -->
+      <div class="resizer" id="sidebar-resizer"></div>
+
+      <!-- Main Stage -->
+      <main class="stage" id="stage">
+        <!-- External Modification Banner -->
+        <div class="banner hidden" id="reload-banner">
+          <span>该文件已在外部被修改，是否重新加载？（当前有未保存编辑）</span>
+          <div class="banner-actions">
+            <button class="pill-btn primary" id="btn-reload-now">重新加载</button>
+            <button class="pill-btn" id="btn-reload-dismiss">忽略</button>
+          </div>
+        </div>
+
+        <!-- Floating In-Document Find Bar -->
+        <div class="find-bar hidden" id="find-bar">
+          <input type="text" id="find-input" placeholder="在当前文档中查找…" />
+          <span class="find-count" id="find-count">0 / 0</span>
+          <button class="mini-btn" id="btn-find-case" title="区分大小写">Aa</button>
+          <button class="mini-btn" id="btn-find-prev" title="上一个 (Shift+Enter)">↑</button>
+          <button class="mini-btn" id="btn-find-next" title="下一个 (Enter)">↓</button>
+          <button class="mini-btn" id="btn-find-close" title="关闭 (Esc)">×</button>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div class="welcome" id="welcome">
+          <div class="welcome-card">
+            <div class="brand-row">
+              <div class="brand-badge">M</div>
+              <div>
+                <h1>FastMD</h1>
+                <p class="subtitle">极速、离线、零付费的本地 Markdown 阅读与编辑器</p>
+              </div>
+            </div>
+            <div class="welcome-actions">
+              <button class="pill-btn primary lg" id="w-open-file">打开文件</button>
+              <button class="pill-btn lg" id="w-open-folder">打开文件夹</button>
+              <button class="pill-btn lg" id="w-new-file">新建空白文档</button>
+            </div>
+            <div class="drop-hint">支持直接拖入 <code>.md</code> / <code>.markdown</code> / <code>.txt</code> 文件或文件夹</div>
+            <div class="welcome-recent" id="welcome-recent"></div>
+            <div class="shortcut-grid">
+              <span><kbd>Ctrl+O</kbd> 打开文件</span>
+              <span><kbd>Ctrl+Shift+O</kbd> 打开文件夹</span>
+              <span><kbd>Ctrl+E</kbd> 切换阅读/直改/分屏/源码</span>
+              <span><kbd>Ctrl+S</kbd> 保存修改</span>
+              <span><kbd>Ctrl+F</kbd> 文内查找</span>
+              <span><kbd>Ctrl+Shift+F</kbd> 全局搜索</span>
+              <span><kbd>Ctrl+B</kbd> 切换侧栏</span>
+              <span><kbd>F11</kbd> 全屏沉浸阅读</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dual Content Area -->
+        <div class="panes mode-read hidden" id="panes">
+          <!-- Editor Pane -->
+          <section class="editor-pane" id="editor-pane">
+            <div class="editor-toolbar" id="editor-toolbar">
+              <button data-md="h1" title="一级标题">H1</button>
+              <button data-md="h2" title="二级标题">H2</button>
+              <button data-md="h3" title="三级标题">H3</button>
+              <span class="sep"></span>
+              <button data-md="bold" title="加粗 (Ctrl+B 在阅读模式为侧栏)"><b>B</b></button>
+              <button data-md="italic" title="斜体"><i>I</i></button>
+              <button data-md="strike" title="删除线"><s>S</s></button>
+              <button data-md="mark" title="高亮">高亮</button>
+              <button data-md="code" title="行内代码">`c`</button>
+              <span class="sep"></span>
+              <button data-md="codeblock" title="代码块">代码块</button>
+              <button data-md="quote" title="引用">引用</button>
+              <button data-md="callout" title="提示框 Callout">提示</button>
+              <button data-md="task" title="任务清单">待办</button>
+              <button data-md="table" title="表格">表格</button>
+              <button data-md="link" title="链接">链接</button>
+              <button data-md="hr" title="分隔线">—</button>
+              <span class="spacer"></span>
+              <button id="btn-save" class="save-btn" title="保存 (Ctrl+S)">保存</button>
+            </div>
+            <div class="editor-wrap">
+              <div class="line-numbers" id="line-numbers" aria-hidden="true">1</div>
+              <textarea id="editor" spellcheck="false" placeholder="在此输入 Markdown 内容…"></textarea>
+            </div>
+          </section>
+
+          <div class="resizer pane-resizer" id="pane-resizer"></div>
+
+          <!-- Reader / Inline WYSIWYG Pane -->
+          <section class="reader-pane" id="reader-pane">
+            <div class="wysiwyg-bar hidden" id="wysiwyg-bar">
+              <button data-wcmd="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+              <button data-wcmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+              <button data-wcmd="strikeThrough" title="删除线"><s>S</s></button>
+              <button data-wcmd="mark" title="高亮">高亮</button>
+              <button data-wcmd="code" title="行内代码">`c`</button>
+              <span class="sep"></span>
+              <button data-wcmd="undo" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+              <button data-wcmd="redo" title="重做 (Ctrl+Y)">↷ 重做</button>
+              <span class="wysiwyg-hint">直接点正文改字 · 未改段落原样保留</span>
+              <span class="spacer"></span>
+              <button id="btn-w-save" class="save-btn" title="保存 (Ctrl+S)">保存</button>
+            </div>
+            <article class="markdown-body" id="markdown-body"></article>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar" id="statusbar">
+      <div class="st-left">
+        <span id="st-path" class="st-path" title="点击在资源管理器中显示">就绪</span>
+        <span id="st-dirty" class="st-dirty hidden">● 未保存</span>
+      </div>
+      <div class="st-right">
+        <span id="st-cursor" class="hidden">Ln 1, Col 1</span>
+        <span id="st-words"></span>
+        <span id="st-readtime"></span>
+        <span id="st-encoding"></span>
+        <span id="st-perf"></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Typography & Theme Popover -->
+  <div class="popover hidden" id="typo-popover">
+    <div class="pop-section">
+      <div class="pop-label">主题</div>
+      <div class="theme-swatches" id="theme-swatches">
+        <button data-theme="paper" title="纸张白"><i style="background:#fbfaf7;border-color:#d8d2c7"></i>纸白</button>
+        <button data-theme="sepia" title="护眼暖黄"><i style="background:#f4ecd8;border-color:#d6c6a2"></i>暖黄</button>
+        <button data-theme="mist" title="雾灰"><i style="background:#eef1f4;border-color:#cbd3dc"></i>雾灰</button>
+        <button data-theme="dark" title="深夜"><i style="background:#16181d;border-color:#343946"></i>深夜</button>
+        <button data-theme="obsidian" title="纯黑 OLED"><i style="background:#0a0a0c;border-color:#2c2c34"></i>纯黑</button>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="pop-label">字体</div>
+      <div class="seg-row" id="font-family-seg">
+        <button data-font="sans">黑体</button>
+        <button data-font="serif">宋体</button>
+        <button data-font="kaiti">楷体</button>
+        <button data-font="mono">等宽</button>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="pop-label">字号 <strong id="lbl-fontsize">17px</strong></div>
+      <input type="range" id="rng-fontsize" min="13" max="28" step="1" value="17" />
+    </div>
+    <div class="pop-section">
+      <div class="pop-label">行距 <strong id="lbl-lineheight">1.80</strong></div>
+      <input type="range" id="rng-lineheight" min="1.35" max="2.4" step="0.05" value="1.8" />
+    </div>
+    <div class="pop-section">
+      <div class="pop-label">正文宽度</div>
+      <div class="seg-row" id="width-seg">
+        <button data-width="720">窄</button>
+        <button data-width="880">标准</button>
+        <button data-width="1120">宽</button>
+        <button data-width="0">铺满</button>
+      </div>
+    </div>
+    <div class="pop-section row-between">
+      <span class="pop-label" style="margin:0">段首缩进（小说阅读）</span>
+      <input type="checkbox" id="chk-indent" />
+    </div>
+    <div class="pop-section row-between">
+      <span class="pop-label" style="margin:0">外部修改自动刷新</span>
+      <input type="checkbox" id="chk-autoreload" checked />
+    </div>
+  </div>
+
+  <!-- More Menu Popover -->
+  <div class="popover menu-popover hidden" id="more-menu">
+    <button data-cmd="new-file">新建空白文档</button>
+    <button data-cmd="save">保存 <kbd>Ctrl+S</kbd></button>
+    <button data-cmd="save-as">另存为…</button>
+    <div class="menu-sep"></div>
+    <button data-cmd="copy-md">复制 Markdown 源码</button>
+    <button data-cmd="copy-text">复制纯文本</button>
+    <button data-cmd="export-html">导出为独立 HTML…</button>
+    <button data-cmd="export-pdf">导出为 PDF…</button>
+    <button data-cmd="print">打印…</button>
+    <div class="menu-sep"></div>
+    <button data-cmd="reveal">在资源管理器中显示</button>
+    <button data-cmd="fullscreen">全屏沉浸阅读 <kbd>F11</kbd></button>
+    <button data-cmd="register-assoc">设为默认 .md 阅读器</button>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="lightbox hidden" id="lightbox">
+    <img id="lightbox-img" alt="预览图片" />
+    <div class="lightbox-hint">滚轮缩放 · 点击空白或按 ESC 关闭</div>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay hidden" id="drop-overlay">
+    <div class="drop-box">松开以在 FastMD 中打开</div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Fast core offline libs (total ~232 KB; KaTeX & Mermaid are lazy-loaded on demand) -->
+  <script src="lib/marked.umd.js"></script>
+  <script src="lib/purify.min.js"></script>
+  <script src="lib/hljs/highlight.min.js"></script>
+  <script src="lib/turndown.js"></script>
+  <script src="lib/turndown-plugin-gfm.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
